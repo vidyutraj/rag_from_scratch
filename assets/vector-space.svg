@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 360" width="680" height="360" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+  <style>
+    .bg { fill: #f6f8fa; }
+    .grid { stroke: #e3e8ec; stroke-width: 1; }
+    .axis { stroke: #c8d1d8; stroke-width: 1.2; }
+    .unit { fill: none; stroke: #c8d1d8; stroke-width: 1.2; stroke-dasharray: 4 4; }
+    .ink { fill: #1f2933; }
+    .muted { fill: #5f6f7b; }
+    .q { stroke: #d1731a; fill: #d1731a; }
+    .qtext { fill: #d1731a; }
+    .arc { fill: #d1731a; opacity: .13; }
+    .ring { fill: none; stroke: #0c7580; stroke-width: 2.4; }
+    .hl { fill: #d9eef0; }
+    .c1 { fill: #0c7580; stroke: #0c7580; } .c2 { fill: #b3416f; stroke: #b3416f; }
+    .c3 { fill: #4565d0; stroke: #4565d0; } .c4 { fill: #6c7d1c; stroke: #6c7d1c; }
+    .c5 { fill: #8a5a2b; stroke: #8a5a2b; }
+    .ray { stroke-width: 1.4; opacity: .35; }
+    .ray.on { stroke-width: 2.4; opacity: .9; }
+    .dot { stroke: #f6f8fa; stroke-width: 2; }
+    .bar { fill: #0c7580; opacity: .55; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0d1117; }
+      .grid { stroke: #1a232c; } .axis, .unit { stroke: #30404c; }
+      .ink { fill: #e6edf3; } .muted { fill: #8b9aa6; }
+      .q { stroke: #f2a14f; fill: #f2a14f; } .qtext { fill: #f2a14f; } .arc { fill: #f2a14f; }
+      .ring { stroke: #43bcc6; } .hl { fill: #12343a; }
+      .c1 { fill: #43bcc6; stroke: #43bcc6; } .c2 { fill: #e57aa5; stroke: #e57aa5; }
+      .c3 { fill: #8aa2f5; stroke: #8aa2f5; } .c4 { fill: #b4c45a; stroke: #b4c45a; }
+      .c5 { fill: #d39a63; stroke: #d39a63; }
+      .dot { stroke: #0d1117; } .bar { fill: #43bcc6; }
+    }
+  </style>
+
+  <rect class="bg" x="0" y="0" width="680" height="360" rx="10"/>
+
+  <!-- grid -->
+  <g class="grid">
+    <line x1="30" y1="40" x2="330" y2="40"/><line x1="30" y1="75" x2="330" y2="75"/>
+    <line x1="30" y1="110" x2="330" y2="110"/><line x1="30" y1="145" x2="330" y2="145"/>
+    <line x1="30" y1="215" x2="330" y2="215"/><line x1="30" y1="250" x2="330" y2="250"/>
+    <line x1="30" y1="285" x2="330" y2="285"/><line x1="30" y1="320" x2="330" y2="320"/>
+    <line x1="40" y1="30" x2="40" y2="330"/><line x1="75" y1="30" x2="75" y2="330"/>
+    <line x1="110" y1="30" x2="110" y2="330"/><line x1="145" y1="30" x2="145" y2="330"/>
+    <line x1="215" y1="30" x2="215" y2="330"/><line x1="250" y1="30" x2="250" y2="330"/>
+    <line x1="285" y1="30" x2="285" y2="330"/><line x1="320" y1="30" x2="320" y2="330"/>
+  </g>
+  <line class="axis" x1="30" y1="180" x2="330" y2="180"/>
+  <line class="axis" x1="180" y1="30" x2="180" y2="330"/>
+  <circle class="unit" cx="180" cy="180" r="140"/>
+
+  <!-- angle arc: question (25°) to a music chunk (104°) = 79° -->
+  <path class="arc" d="M180 180 L220.8 161.0 A45 45 0 0 0 169.1 136.3 Z"/>
+  <text class="qtext" x="196" y="128" font-size="11">79°</text>
+
+  <!-- chunk rays -->
+  <g>
+    <line class="ray on c1" x1="180" y1="180" x2="299.4" y2="131.8"/>
+    <line class="ray on c1" x1="180" y1="180" x2="271.6" y2="120.5"/>
+    <line class="ray on c1" x1="180" y1="180" x2="266.6" y2="96.4"/>
+    <line class="ray c2" x1="180" y1="180" x2="150.2" y2="60.5"/>
+    <line class="ray c2" x1="180" y1="180" x2="131.4" y2="88.5"/>
+    <line class="ray c2" x1="180" y1="180" x2="97.3" y2="84.9"/>
+    <line class="ray c3" x1="180" y1="180" x2="65.0" y2="204.4"/>
+    <line class="ray c3" x1="180" y1="180" x2="62.0" y2="235.0"/>
+    <line class="ray c3" x1="180" y1="180" x2="102.8" y2="240.3"/>
+    <line class="ray c4" x1="180" y1="180" x2="156.7" y2="289.6"/>
+    <line class="ray c4" x1="180" y1="180" x2="184.4" y2="305.9"/>
+    <line class="ray c5" x1="180" y1="180" x2="269.5" y2="260.6"/>
+    <line class="ray c5" x1="180" y1="180" x2="275.6" y2="226.6"/>
+  </g>
+
+  <!-- question vector -->
+  <line class="q" x1="180" y1="180" x2="300.5" y2="123.8" stroke-width="3.5" stroke-linecap="round"/>
+  <circle class="q dot" cx="306.9" cy="120.8" r="6"/>
+  <text class="qtext" x="232" y="174" font-size="12">question</text>
+
+  <!-- chunk dots -->
+  <g>
+    <circle class="ring" cx="299.4" cy="131.8" r="10"/>
+    <circle class="ring" cx="271.6" cy="120.5" r="10"/>
+    <circle class="ring" cx="266.6" cy="96.4" r="10"/>
+    <circle class="dot c1" cx="299.4" cy="131.8" r="5"/>
+    <circle class="dot c1" cx="271.6" cy="120.5" r="5"/>
+    <circle class="dot c1" cx="266.6" cy="96.4" r="5"/>
+    <circle class="dot c2" cx="150.2" cy="60.5" r="5"/>
+    <circle class="dot c2" cx="131.4" cy="88.5" r="5"/>
+    <circle class="dot c2" cx="97.3" cy="84.9" r="5"/>
+    <circle class="dot c3" cx="65.0" cy="204.4" r="5"/>
+    <circle class="dot c3" cx="62.0" cy="235.0" r="5"/>
+    <circle class="dot c3" cx="102.8" cy="240.3" r="5"/>
+    <circle class="dot c4" cx="156.7" cy="289.6" r="5"/>
+    <circle class="dot c4" cx="184.4" cy="305.9" r="5"/>
+    <circle class="dot c5" cx="269.5" cy="260.6" r="5"/>
+    <circle class="dot c5" cx="275.6" cy="226.6" r="5"/>
+  </g>
+
+  <!-- right panel -->
+  <text class="muted" x="370" y="48" font-size="11" letter-spacing="1">“HOW MUCH TIME DO I SPEND ON CRICKET?”</text>
+  <text class="ink" x="370" y="74" font-size="14" font-weight="600">rank by cosine → keep top 3</text>
+
+  <rect class="hl" x="364" y="88" width="296" height="84" rx="6"/>
+  <g font-size="12">
+    <text class="muted" x="374" y="108">1</text><circle class="c1" cx="394" cy="104" r="4.5"/>
+    <text class="ink" x="406" y="108">weekends go to matches</text><text class="ink" x="650" y="108" text-anchor="end">0.999</text>
+    <text class="muted" x="374" y="135">2</text><circle class="c1" cx="394" cy="131" r="4.5"/>
+    <text class="ink" x="406" y="135">rules: innings, wickets</text><text class="ink" x="650" y="135" text-anchor="end">0.990</text>
+    <text class="muted" x="374" y="162">3</text><circle class="c1" cx="394" cy="158" r="4.5"/>
+    <text class="ink" x="406" y="162">why I love the game</text><text class="ink" x="650" y="162" text-anchor="end">0.946</text>
+    <text class="muted" x="374" y="194">4</text><circle class="c5" cx="394" cy="190" r="4.5"/>
+    <text class="muted" x="406" y="194">depth over breadth</text><text class="muted" x="650" y="194" text-anchor="end">0.629</text>
+    <text class="muted" x="374" y="218">5</text><circle class="c5" cx="394" cy="214" r="4.5"/>
+    <text class="muted" x="406" y="218">learn by building</text><text class="muted" x="650" y="218" text-anchor="end">0.391</text>
+  </g>
+
+  <g font-size="11">
+    <circle class="c1" cx="374" cy="256" r="4.5"/><text class="muted" x="384" y="260">cricket.txt</text>
+    <circle class="c2" cx="478" cy="256" r="4.5"/><text class="muted" x="488" y="260">music.txt</text>
+    <circle class="c3" cx="566" cy="256" r="4.5"/><text class="muted" x="576" y="260">projects.txt</text>
+    <circle class="c4" cx="374" cy="278" r="4.5"/><text class="muted" x="384" y="282">background.txt</text>
+    <circle class="c5" cx="502" cy="278" r="4.5"/><text class="muted" x="512" y="282">learning-and-goals.txt</text>
+  </g>
+  <text class="muted" x="370" y="306" font-size="11">cos θ = (a · b) / (|a| |b|)</text>
+  <text class="muted" x="370" y="322" font-size="11">smaller angle = closer meaning</text>
+  <text class="muted" x="370" y="338" font-size="11">2-D toy · real vectors: 1,536 dims</text>
+</svg>
