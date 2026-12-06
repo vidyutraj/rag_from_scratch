@@ -1,0 +1,184 @@
+RAG FROM SCRATCH — LEARNINGS
+============================
+
+## Chunking (step 1 of indexing)
+
+- Why chunk at all: an embedding is a FIXED-LENGTH vector no matter how much text
+  goes in. Cram a whole file into one vector and the specific details blur together,
+  so a specific question can't find them. The problem is retrieval quality, not token cost.
+
+- Two failure modes:
+    * Too big   -> vector is a blurry average of many topics; details get lost.
+    * Too small -> chunk loses the context it depends on. E.g. "most of my weekends
+                   revolve around matches..." never says "cricket", so its vector
+                   doesn't know it's about cricket.
+  Goal: small enough to be about ONE thing, big enough to carry its own context.
+
+- My choice: paragraphs. My docs are written one idea per paragraph (~17-82 words).
+
+- Edge case: the first "paragraph" of every file is just the title (1-7 words).
+  Alone, that's the too-small failure in its extreme. But the title is useful info
+  sitting in the wrong place -> prepend it to EVERY paragraph in that file.
+
+- Tradeoff of title-on-every-chunk: it pulls all chunks from the same file closer
+  together in the (one) vector space.
+    * Helps: paragraphs that don't name their topic still match topic questions.
+    * Hurts: harder to tell apart chunks within the same file.
+    * Effect is probably small (1-word title vs 50-80-word paragraph) — measure later.
+
+- Chunk = dict: {"text": title + newline + paragraph, "source": filename}
+    * Dict over tuple: named fields (chunk["source"] vs chunk[1]), and I can add
+      chunk["embedding"] later. Tuples are immutable — I'd have to rebuild them.
+    * Shape is a FLAT list of chunk dicts, because at query time I score every chunk.
+
+- Libraries (LangChain RecursiveCharacterTextSplitter, LlamaIndex) make these same
+  decisions with defaults: split on "\n\n", fall back to smaller units, overlap,
+  metadata. Hand-built first so I know what to tune; compare against LangChain later.
+
+## Python lessons along the way
+
+- Path("/docs") = absolute, starts at filesystem root. Path("docs") = relative to the
+  directory I RUN the script from (not where the script lives).
+- Quiet failures: glob on a missing folder returns nothing, no error. Code that found
+  nothing looks like code that worked. Always print/check what you expected.
+- Use repr() to see invisible characters (\n) in a string.
+- split("\n\n") splits paragraphs; files end with a trailing \n -> .strip() each piece.
+- List comprehension: [do(x) for x in some_list] — x must match in both spots,
+  and loop over the list, not the raw string (looping a string gives characters).
+- Create the collecting list BEFORE the loop, or it resets every iteration.
+- Importing a file RUNS it top to bottom. `if __name__ == "__main__":` keeps test
+  prints/demo code from running when another file imports it. Wrapped chunking in
+  build_chunks() so embed.py can import it and get the list back.
+- Nested loops != O(n^2) automatically. Files -> paragraphs visits each paragraph once
+  = O(total paragraphs), linear. O(n^2) is "for each item, loop over ALL items again."
+
+## Embeddings (step 2 of indexing) — in progress
+
+- Takes chunks in, gives vectors back.
+- The vector and the text have different jobs:
+    * vector -> FINDING the chunk (compare to the question's vector)
+    * text   -> ANSWERING with it (the LLM reads text, not numbers)
+  So I still store the text; vectors don't replace it.
+
+- Why a question and a chunk can share NO words and still be close:
+    * The model is trained on huge amounts of TEXT (web, books, Q&A) — not user data.
+    * It learns that words/phrases used in similar CONTEXTS mean similar things
+      ("weekends", "practice", "matches" <-> "time spent on a sport").
+    * Many embedding models are also trained on (question, relevant passage) pairs:
+      pull matching pairs together, push unrelated ones apart.
+    * No stored rules — it learns POSITIONS, so similar meaning = nearby points.
+
+- Vector dimensions are NOT labeled ("source", "content"...). Hundreds/thousands of
+  dims, none individually human-meaningful; meaning lives in overall position/distance.
+  The vector encodes only the TEXT fed to the model — metadata like filename isn't in it.
+
+- Keep vector attached to its chunk: add it as a key on the same dict.
+    {"text": ..., "source": "cricket.txt", "embedding": [0.012, -0.34, ...]}
+  No parallel lists to keep in sync. (This is the payoff of dict over tuple.)
+
+- DECISION: OpenAI embeddings API (not a local model).
+    * Why: already have credits; want hands-on experience with a hosted embedding API.
+    * Accepting: needs API key + internet, small per-call cost, my private notes are
+      sent to a third party (even though docs/ is gitignored).
+    * Alternative: local sentence-transformers (free, offline, private, slightly lower
+      quality). Industry uses both — choice is about privacy/cost/scale, not prestige.
+    * For learning, they're equivalent: the call is ~1 line; the real work is after it.
+
+- Model: text-embedding-3-small -> 1536-dim vectors.
+- Calling it: load_dotenv() BEFORE OpenAI() (client reads OPENAI_API_KEY from env),
+  then client.embeddings.create(model=..., input=[list of texts]).
+  Vectors live at response.data[i].embedding.
+- Batched all 18 chunks in ONE call instead of 18 — network round-trips are the slow part.
+- Attach vectors via item.index (each response item says which input it belongs to)
+  -> chunks[item.index]["embedding"] = item.embedding. Robust even if order changed.
+- Persist the embeddings! In-memory chunks vanish when the script ends. Without saving,
+  every question would re-embed every doc (slow + costs money). Index ONCE, query MANY;
+  only re-embed when docs change.
+    * Saving alone doesn't prevent re-embedding — the SPLIT does: embed.py = indexing
+      job, run manually when docs change; query script only LOADS the JSON and embeds
+      just the question.
+    * Deciding "docs changed -> re-index" is manual for now.
+    * TODO upgrade — incremental indexing via content hashing:
+        - hash each chunk's text (hashlib sha256), store hash in the chunk dict
+        - next run: re-chunk (free), hash, compare to saved:
+            seen hash -> reuse embedding | new hash -> embed | missing -> drop
+        - batch-embed only the new ones
+        - hash > mtime: mtime changes without content changes; per-chunk hashing means
+          editing one paragraph re-embeds one chunk, not the whole file.
+- venv gotcha: packages installed globally aren't visible inside the venv (and vice
+  versa). Activate the venv, then pip install.
+- A venv hardcodes its absolute path. Move/rename its folder and activate silently
+  points nowhere -> commands fall through to global Python. Can't move a venv:
+  delete and recreate it (python3 -m venv venv), then reinstall packages.
+
+- JSON vs vector DB (pgvector, Chroma, Pinecone, Qdrant, FAISS):
+    * Vector DBs give: fast search at scale via ANN indexes (e.g. HNSW — trades a bit
+      of accuracy for big speed), live add/delete without rewriting, metadata filtering,
+      concurrency.
+    * For 18 vectors, brute-force comparison is microseconds. A DB would solve a
+      problem I don't have AND hide the similarity search I'm learning. Swap in later.
+
+## Query time — in progress
+
+- Embed the question with the SAME model as the chunks (different models = different
+  spaces; comparing across them is meaningless), then compare to every saved vector.
+
+- Cosine similarity = cosine of the ANGLE between two vectors (arrows from origin).
+    * 1 = same direction (most similar) | 0 = perpendicular (unrelated) | -1 = opposite
+    * Smaller angle = closer meaning. Only DIRECTION matters, not length.
+    * cos(a, b) = (a · b) / (|a| * |b|)
+        a · b = multiply matching positions, sum them (dot product)
+        |a|   = sqrt(sum of squares) (length / norm)
+
+- First retrieval run ("How much time do I spend on cricket?"): all 3 cricket chunks
+  ranked top (0.43, 0.42, 0.40), then a gap to 0.35. Retrieval works.
+    * The tight cluster = the title-prepending tradeoff I predicted, now visible.
+    * Raw scores look low (~0.4) — normal for OpenAI embeddings. Ranking and the GAPS
+      between scores matter more than the absolute number.
+    * #1 was the "weekends" paragraph — question never says "weekends", chunk never
+      says "time", still matched. Meaning -> geometry -> nearest neighbor, working.
+      Margin over #2 was small (0.016): title pull + "biggest parts of my life".
+
+## Augmentation — in progress
+
+- Choosing k (how many chunks to send): picked top 3.
+    * Too few (k=1): one ranking miss and the right chunk never reaches the LLM.
+    * Too many: irrelevant text costs tokens and can pull the answer off track.
+    * Fixed k doesn't adapt (cross-file questions may need #4-5; narrow ones get filler).
+      Alternative: similarity-score threshold. k=3 is fine to start.
+    * But raw cosine thresholds are brittle: scores aren't CALIBRATED (vary by model,
+      question phrasing, text length). My best match was 0.43 — is that "relevant"?
+    * Modern production pattern = two stages:
+        1. Retrieve wide: embedding search top 20-50 (often HYBRID with BM25 keyword
+           search, which catches exact names/terms embeddings blur).
+        2. Rerank narrow: a RERANKER (Cohere Rerank, bge-reranker) reads question +
+           chunk TOGETHER and scores relevance — slower, much more accurate. Keep top
+           3-5 or threshold on the reranker's (better calibrated) score.
+    * TODO upgrade: add a reranking stage.
+
+- Grounding instruction (the most important line in the prompt):
+    * Answer ONLY from the provided chunks, not from training knowledge.
+    * If the notes don't contain the answer, say so explicitly ("not in my notes").
+      Leaving that case unspecified invites the model to guess — the exact
+      hallucination problem RAG exists to fix.
+
+- Building the prompt: rules + "Notes:" block + "Question:".
+    * Label each chunk with its source IN the prompt — the model can only cite a
+      filename it can see.
+    * list comprehension + f-string to label, "\n\n".join(list) to merge into one block.
+    * Multi-line strings need triple quotes. Python 3.10 f-strings can't reuse the
+      outer quote type inside {} -> c['source'] inside f"...".
+
+## Generation — WORKING END TO END
+
+- client.responses.create(model=..., input=full_prompt) -> answer.output_text
+- "What sport do I play?" -> "You play cricket. (source: cricket.txt)"
+  Grounded + cited. Full pipeline hand-built:
+  chunk.py (split) -> embed.py (vectors, saved JSON) -> query.py (embed question,
+  cosine vs every chunk, top 3, build prompt, LLM answers).
+
+- Grounding test: "Who won the 2011 Cricket World Cup?" -> "I don't know based on
+  your notes." The model knows it from training but followed the rule.
+    * Top-k ALWAYS returns k chunks, even when none truly answer the question
+      (here: cricket chunks that look relevant but lack the fact). The grounding
+      instruction is the safety net for retrieval's blind spot.

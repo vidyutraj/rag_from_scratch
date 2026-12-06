@@ -1,0 +1,27 @@
+RAG FROM SCRATCH — TO-DO
+========================
+
+## Main
+
+1. Auto re-embedding (incremental indexing)
+   - Only re-embed chunks whose content changed; reuse embeddings for the rest.
+   - Starting point: content hashing per chunk (see learnings.txt, "TODO upgrade").
+
+2. Switch storage from JSON to a vector DB
+   - Replace saved_embeddings.json + brute-force cosine with a vector DB.
+   - Understand what its index (e.g. HNSW / approximate nearest neighbor) is doing
+     differently from my hand-written loop.
+
+3. Split the prompt: instructions parameter vs. input
+   - Move the high-level rules (grounding, "I don't know", cite sources) into the
+     API's instructions parameter for high-level behavior.
+   - Pass only notes + question as the input.
+   - Goal: make the rules harder for a question (or doc text) to override.
+
+4. Ask questions dynamically
+   - Stop hardcoding `question` in query.py; let me type questions at runtime.
+
+## Later (from learnings.txt)
+
+- Add a reranking stage (retrieve wide -> rerank narrow).
+- Compare my chunker against LangChain's RecursiveCharacterTextSplitter.
