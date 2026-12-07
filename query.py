@@ -1,3 +1,4 @@
+# these run once
 import math
 import json
 from dotenv import load_dotenv
@@ -16,23 +17,9 @@ def cosine(a,b):
     len_b = math.sqrt(sum(x * x for x in b))
     return dot / (len_a * len_b)
 
-question = "Who won the 2011 soccer world cup?"
-response = client.embeddings.create(input=question, model="text-embedding-3-small")
-question_vector = response.data[0].embedding
-
-for c in chunks:
-    c["score"] = cosine(c["embedding"], question_vector)
-
-ranked = sorted(chunks, key=lambda c: c["score"], reverse=True)
-
-for c in ranked:
-    print(c["score"], c["source"])
-
-print(ranked[0]["text"])
-
 prompt = '''
 You are a question-answering assistant for a personal knowledge base.
-Answer the user's question using ONLY the notes provided below.
+Answer the user's question using ONLY the notes provided in the user's message.
 
 Rules:
 - If the notes contain the answer, give it concisely and name the
@@ -45,19 +32,41 @@ Rules:
 - Do not guess or fill in details the notes don't state.
 '''
 
-labeled = [f"(source: {c['source']})\n{c['text']}" for c in ranked[:3]] # label each top chunk with its source
-notes = "\n\n".join(labeled) # join into one block, then add notes and question to prompt
+# runs per question
 
-full_prompt = prompt + f"""
-Notes:
+while True:
+    question = input("\nAsk a question (or 'quit'): ").strip()
+    if question == "" or question.lower() == "quit":
+        break
+
+    # embed the question
+    response = client.embeddings.create(input=question, model="text-embedding-3-small")
+    question_vector = response.data[0].embedding
+
+    # score and rank each chunk
+    for c in chunks:
+        c["score"] = cosine(c["embedding"], question_vector)
+
+    ranked = sorted(chunks, key=lambda c: c["score"], reverse=True)
+
+    #for c in ranked:
+    #   print(c["score"], c["source"])
+
+    # build prompt from the top 3 chunks
+    labeled = [f"(source: {c['source']})\n{c['text']}" for c in ranked[:3]] # label each top chunk with its source
+    notes = "\n\n".join(labeled) # join into one block, then add notes and question to prompt
+
+    user_input = f"""Notes:
 {notes}
 
-Question: {question}"""
+    Question: {question}"""
 
-answer = client.responses.create(
-    model="gpt-6-luna",
-    input=full_prompt,
-)
+    # generate the answer
+    answer = client.responses.create(
+        model="gpt-6-luna",
+        instructions=prompt,
+        input=user_input,
+    )
 
-print("\nANSWER:")
-print(answer.output_text)
+    print("\nANSWER:")
+    print(answer.output_text)
